@@ -1,0 +1,20 @@
+# PE (Perceptual Encoder) API 服务依赖
+
+# 深度学习框架
+torch>=2.0.0
+
+# 图像处理
+opencv-python>=4.8.0
+numpy>=1.24.0
+Pillow>=10.0.0
+
+# 科学计算（匈牙利匹配算法）
+scipy>=1.10.0
+
+# API 框架
+fastapi>=0.100.0
+uvicorn>=0.23.0
+pydantic>=2.0.0
+
+# 配置
+pyyaml>=6.0

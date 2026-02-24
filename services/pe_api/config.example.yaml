@@ -1,0 +1,10 @@
+# PE API 服务配置
+server:
+  host: "0.0.0.0"
+  port: 8200
+
+model:
+  path: "/path/to/PE/PE-Core-L14-336.pt"
+  device: "auto"  # auto / cuda / cpu
+
+image_base_path: "https://your-oss.com/"

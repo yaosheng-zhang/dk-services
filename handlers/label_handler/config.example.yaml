@@ -1,0 +1,16 @@
+# 自动标注服务配置
+
+# SAM3 API 服务
+api:
+  host: "127.0.0.1"
+  port: 8100
+  timeout: 30
+
+# 推理参数
+inference:
+  threshold: 0.25
+  mask_threshold: 0.3
+  default_class_id: 0
+
+# 图片基础路径（用于拼接相对路径）
+image_base_url: "https://your-oss.com/"

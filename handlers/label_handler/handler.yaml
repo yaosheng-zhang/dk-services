@@ -1,0 +1,7 @@
+# 自动标注服务元数据
+service_id: label_service
+service_name: 自动标注服务
+handler_class: AutoLabelHandler
+subscribe_suffix: /AutoLabel
+publish_suffix: /AutoLabel_Res
+enabled: true

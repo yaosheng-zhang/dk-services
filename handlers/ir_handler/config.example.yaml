@@ -1,0 +1,24 @@
+# 红外配准服务配置
+
+# RoMa API 服务
+api:
+  host: "127.0.0.1"
+  port: 8009
+  timeout: 120
+
+# 输出目录
+output_dir: "./results_ir"
+
+# 推理参数
+inference:
+  default_alpha: 0.5
+
+# 图片基础路径
+image_base_url: "https://your-oss.com/"
+
+# OSS 配置
+oss:
+  access_key_id: ""
+  access_key_secret: ""
+  endpoint: ""
+  bucket_name: ""

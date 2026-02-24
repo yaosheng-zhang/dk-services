@@ -1,0 +1,11 @@
+# Sharp ML 3DGS API 服务依赖
+
+# API 框架
+fastapi>=0.100.0
+uvicorn>=0.23.0
+pydantic>=2.0.0
+
+# 配置
+pyyaml>=6.0
+
+# Sharp CLI 工具需在系统 PATH 中可用（通过 conda 环境安装）

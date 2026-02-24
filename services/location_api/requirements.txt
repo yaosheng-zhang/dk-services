@@ -1,0 +1,20 @@
+# Location API 服务依赖 (Depth Pro + SAM3)
+
+# 深度学习框架
+torch>=2.0.0
+transformers>=4.30.0
+
+# 图像处理
+Pillow>=10.0.0
+numpy>=1.24.0
+
+# API 框架
+fastapi>=0.100.0
+uvicorn>=0.23.0
+pydantic>=2.0.0
+
+# 配置
+pyyaml>=6.0
+
+# Depth Pro 模型（需单独安装，参考 https://github.com/apple/ml-depth-pro）
+# depth_pro

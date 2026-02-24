@@ -1,0 +1,7 @@
+# 目标定位服务元数据
+service_id: location_service
+service_name: 目标定位服务
+handler_class: LocationHandler
+subscribe_suffix: /Location
+publish_suffix: /Location_Res
+enabled: true

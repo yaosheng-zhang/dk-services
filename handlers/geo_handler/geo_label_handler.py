@@ -1,45 +1,95 @@
-# handlers/geo_label_handler.py
+# handlers/geo_handler/geo_label_handler.py
+"""地理标注服务处理器 - 通过 SAM3 API 检测目标并计算 GPS 坐标"""
+import requests
+import numpy as np
 from ..base_handler import MessageHandler
 from .geo_utils import GeoCalculator
 from datetime import datetime
-import numpy as np
+from utils import image_to_base64
+from utils.logger import log_duration
+
 
 class GeoLabelHandler(MessageHandler):
-    @property
-    def subscribe_topic(self):
-        return self.config.geo_subscribe_topic
+    """地理标注服务处理器"""
 
-    def get_name(self):
-        return "地理标注服务"
+    def __init__(self, config, meta: dict = None):
+        super().__init__(config, meta)
+
+        api_host = self.get_service_config('api.host', '127.0.0.1')
+        api_port = self.get_service_config('api.port', 8100)
+        self.api_url = f"http://{api_host}:{api_port}"
+        self.api_timeout = self.get_service_config('api.timeout', 30)
+
+        self.logger.info(f"初始化完成 | SAM3 API: {self.api_url}")
+
+    def check_api_ready(self):
+        try:
+            resp = requests.get(f"{self.api_url}/health", timeout=5)
+            if resp.status_code == 200:
+                return True, "SAM3 API 就绪"
+            return False, f"SAM3 API 返回 {resp.status_code}"
+        except requests.exceptions.ConnectionError:
+            return False, f"SAM3 API 无法连接: {self.api_url}"
+        except Exception as e:
+            return False, f"SAM3 API 检查失败: {e}"
+
+    def _call_sam3(self, image_base64, prompt, threshold=0.25, mask_threshold=0.3, return_masks=True):
+        """调用 SAM3 API（通过 base64 传输图片）"""
+        try:
+            response = requests.post(
+                f"{self.api_url}/analyze",
+                json={
+                    'image_base64': image_base64,
+                    'prompt': prompt,
+                    'threshold': threshold,
+                    'mask_threshold': mask_threshold,
+                    'return_masks': return_masks,
+                },
+                timeout=self.api_timeout
+            )
+            response.raise_for_status()
+            return response.json()
+        except requests.exceptions.RequestException as e:
+            self.logger.error(f"SAM3 API 调用失败: {e}")
+            return {"success": False, "error": str(e)}
 
     def on_message(self, dev_id, data, publish):
+        threshold = self.get_service_config('inference.threshold', 0.25)
+        mask_threshold = self.get_service_config('inference.mask_threshold', 0.3)
+
         prompt = data.get("prompt", "")
         files = data.get("files", [])
         if not files:
+            self._record_task_failure()
             return
 
-        # 确保基础路径不为 None
-        base_path = self.config.ai_image_path or ""
+        base_path = self.get_service_config('image_base_url', '') or ""
+        success_count = 0
 
         for i, path in enumerate(files, 1):
-            # 1. AI 推理
-            result = self.ai_engine.analyze_image(
-                relative_path=path,
-                prompt=prompt,
-                threshold=self.config.geo_ai_threshold,
-                mask_threshold=self.config.geo_ai_mask_threshold,
-                return_masks=True 
-            )
-
-            if not result.get("success", False):
-                print(f"[GeoLabel] 推理失败: {path}")
+            try:
+                img_base64 = image_to_base64(path, base_path)
+            except Exception as e:
+                self.logger.warning(f"图片转 base64 失败: {path} - {e}")
                 continue
 
-            # 2. 构造地理计算器 (传入基础路径和相对路径)
+            with log_duration(self.logger, f"SAM3 推理 [{i}/{len(files)}]"):
+                result = self._call_sam3(
+                    image_base64=img_base64,
+                    prompt=prompt,
+                    threshold=threshold,
+                    mask_threshold=mask_threshold,
+                    return_masks=True
+                )
+
+            if not result.get("success", False):
+                self.logger.warning(f"推理失败: {path}")
+                continue
+
+            success_count += 1
             geo = GeoCalculator(base_path, path)
             objects = []
 
-            # 3. 遍历结果
             masks = result.get("masks")
             if masks is None:
                 masks = [None] * len(result["boxes"])
@@ -47,34 +97,29 @@ class GeoLabelHandler(MessageHandler):
             for idx, (box, score, mask) in enumerate(zip(result["boxes"], result["scores"], masks), 1):
                 x0, y0, x1, y1 = box
 
-                # --- 坐标选点策略优化 ---
-                if mask is not None and np.any(mask):
-                    ys, xs = np.where(mask)
-                    # 策略A (俯视): 取质心/重心 (推荐用于房顶、车辆)
-                    foot_x = np.mean(xs)
-                    foot_y = np.mean(ys)
-                    
-                    # 策略B (侧视): 取底部中心 (如果你拍的是站立的人，用这行)
-                    # foot_y = ys.max()
-                    # foot_x = xs[ys == foot_y].mean()
+                if mask is not None:
+                    mask_arr = np.array(mask, dtype=bool)
+                    if np.any(mask_arr):
+                        ys, xs = np.where(mask_arr)
+                        foot_x = np.mean(xs)
+                        foot_y = np.mean(ys)
+                    else:
+                        foot_x = (x0 + x1) / 2
+                        foot_y = (y0 + y1) / 2
                 else:
-                    # 退化为 BBox 中心
                     foot_x = (x0 + x1) / 2
                     foot_y = (y0 + y1) / 2
 
-                # 4. 计算 GPS
                 lat, lon = geo.pixel_to_gps(foot_x, foot_y)
 
-                # 5. 构造返回对象
                 obj_data = {
                     "id": idx,
                     "confidence": round(float(score), 3),
                     "bbox": [round(float(x), 1) for x in box],
-                    "pixel_center": [round(foot_x, 1), round(foot_y, 1)], # 方便调试看有没有偏
-                    "geolocation": None  # 默认空
+                    "pixel_center": [round(foot_x, 1), round(foot_y, 1)],
+                    "geolocation": None
                 }
 
-                # 只有当计算成功时才填入数据
                 if lat is not None and lon is not None:
                     obj_data["geolocation"] = {
                         "latitude": round(lat, 8),
@@ -85,15 +130,19 @@ class GeoLabelHandler(MessageHandler):
 
                 objects.append(obj_data)
 
-            # 6. 发布结果
             publish(
-                topic=self.config.get_geo_response_topic(dev_id),
+                topic=self.get_response_topic(dev_id),
                 data={
                     "image_path": path,
                     "prompt": prompt,
                     "objects": objects,
                     "total_objects": len(objects),
-                    "is_geo_valid": geo.valid, # 告诉前端这张图有没有坐标
+                    "is_geo_valid": geo.valid,
                     "timestamp": datetime.now().isoformat()
                 }
             )
+
+        if success_count > 0:
+            self._record_task_success()
+        else:
+            self._record_task_failure()

@@ -1,0 +1,34 @@
+# 变化检测服务配置
+
+# SAM3 API 服务
+sam3_api:
+  host: "127.0.0.1"
+  port: 8100
+  timeout: 60
+
+# PE API 服务
+pe_api:
+  host: "127.0.0.1"
+  port: 8200
+  timeout: 60
+
+# 检测参数
+pred_iou_thresh: 0.30
+sem_dist_thresh: 0.20
+concepts:
+  - building
+  - road
+return_base64: false
+
+# 输出目录
+output_dir: "./results_change_detection"
+
+# 图片基础路径
+image_base_url: "https://your-oss.com/"
+
+# OSS 配置
+oss:
+  access_key_id: ""
+  access_key_secret: ""
+  endpoint: ""
+  bucket_name: ""

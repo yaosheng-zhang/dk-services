@@ -1,0 +1,10 @@
+# SAM3 API 服务配置
+server:
+  host: "0.0.0.0"
+  port: 8100
+
+model:
+  path: "/path/to/sam3/model"
+  device: "auto"  # auto / cuda / cpu
+
+image_base_path: "https://your-oss.com/"

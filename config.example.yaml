@@ -1,0 +1,22 @@
+# MQTT Broker 配置
+mqtt:
+  broker_address: "your-mqtt-broker-address"
+  broker_port: 1883
+  keep_alive: 60
+  username: "your-username"
+  password: "your-password"
+
+  # 设备ID
+  dev_id: "your-device-uuid"
+
+  # 心跳配置
+  heartbeat_interval: 10  # 心跳间隔（秒）
+  heartbeat_topic: "/ai/devstate"
+
+  # 主题前缀
+  topic_prefix: "/ai/sam3"
+
+# 日志配置
+logging:
+  level: "INFO"  # DEBUG, INFO, WARNING, ERROR
+  show_payload: false  # 是否显示完整的消息内容

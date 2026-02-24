@@ -1,0 +1,7 @@
+# 变化检测服务元数据
+service_id: change_detection_service
+service_name: 变化检测服务
+handler_class: ChangeDetectionHandler
+subscribe_suffix: /ChangeDetect
+publish_suffix: /ChangeDetect_Res
+enabled: true

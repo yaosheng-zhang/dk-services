@@ -1,0 +1,25 @@
+# MQTT-SAM3 核心依赖（MQTT 节点 + Handler）
+
+# MQTT 客户端
+paho-mqtt>=1.6.0
+
+# 配置文件解析
+pyyaml>=6.0
+
+# HTTP 请求（Handler 调用 API 服务）
+requests>=2.31.0
+
+# 图片处理（base64 编解码、图片读取）
+opencv-python>=4.8.0
+numpy>=1.24.0
+Pillow>=10.0.0
+
+# OSS 云存储上传
+oss2>=2.18.0
+cos-python-sdk-v5>=1.9.0
+
+# 热加载监控
+watchdog>=3.0.0
+
+# 系统监控
+psutil>=5.9.0

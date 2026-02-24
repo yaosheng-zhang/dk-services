@@ -1,0 +1,7 @@
+# 红外配准服务元数据
+service_id: ir_service
+service_name: 红外配准服务
+handler_class: IRHandler
+subscribe_suffix: /IR
+publish_suffix: /IR_Res
+enabled: true

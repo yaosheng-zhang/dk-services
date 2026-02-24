@@ -1,0 +1,29 @@
+# 目标定位服务配置
+
+# Location API 服务
+api:
+  host: "127.0.0.1"
+  port: 8001
+  timeout: 300
+
+# 输出目录
+output_dir: "./results_location"
+save_local: false
+upload_oss: false
+
+# 推理参数
+inference:
+  threshold: 0.3
+  mask_threshold: 0.3
+  depth_scale_factor: 1.0
+  default_text_prompt: "car"
+
+# 图片基础路径
+image_base_url: "https://your-oss.com/"
+
+# OSS 配置
+oss:
+  access_key_id: ""
+  access_key_secret: ""
+  endpoint: ""
+  bucket_name: ""

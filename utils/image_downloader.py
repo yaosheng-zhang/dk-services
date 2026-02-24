@@ -1,58 +1,48 @@
 """
 通用图片下载工具
-用于从远程 URL 下载图片到本地
+用于从远程 URL 下载图片到本地，以及图片与 base64 之间的转换
 """
 import os
+import base64
 import requests
 import tempfile
 import shutil
+import cv2
+import numpy as np
 from typing import List, Tuple, Optional
+from utils.logger import get_logger
+
+logger = get_logger('ImageDownloader')
 
 
 def download_image(url: str, save_path: str, timeout: int = 30) -> bool:
-    """
-    从 URL 下载单张图片到本地
-
-    Args:
-        url: 图片 URL
-        save_path: 保存路径
-        timeout: 请求超时时间（秒）
-
-    Returns:
-        bool: 成功返回 True，失败返回 False
-    """
     try:
-        # 确保目录存在
         save_dir = os.path.dirname(save_path)
         if save_dir:
             os.makedirs(save_dir, exist_ok=True)
 
-        # 下载图片
         response = requests.get(url, timeout=timeout, stream=True)
         response.raise_for_status()
 
-        # 保存到文件
         with open(save_path, 'wb') as f:
             for chunk in response.iter_content(chunk_size=8192):
                 f.write(chunk)
 
         if os.path.exists(save_path):
-            print(f"[ImageDownloader] 下载成功: {os.path.basename(save_path)}")
+            logger.debug(f"下载成功: {os.path.basename(save_path)}")
             return True
         else:
-            print(f"[ImageDownloader] 下载失败: 文件未保存")
+            logger.warning("下载失败: 文件未保存")
             return False
 
     except requests.exceptions.Timeout:
-        print(f"[ImageDownloader] 下载超时: {url}")
+        logger.warning(f"下载超时: {url}")
         return False
     except requests.exceptions.RequestException as e:
-        print(f"[ImageDownloader] 下载失败: {url} - {e}")
+        logger.error(f"下载失败: {url} - {e}")
         return False
     except Exception as e:
-        print(f"[ImageDownloader] 未知错误: {e}")
-        import traceback
-        traceback.print_exc()
+        logger.error(f"下载异常: {e}", exc_info=True)
         return False
 
 
@@ -61,20 +51,6 @@ def download_images_batch(
     base_url: str = "",
     output_dir: Optional[str] = None
 ) -> Tuple[List[str], Optional[str]]:
-    """
-    批量下载图片，支持混合本地路径和远程 URL
-
-    Args:
-        image_paths: 图片路径列表（可以是相对路径或完整 URL）
-        base_url: 基础 URL，用于拼接相对路径
-        output_dir: 输出目录，如果为 None 则创建临时目录
-
-    Returns:
-        Tuple[List[str], Optional[str]]:
-            - 本地文件路径列表
-            - 临时目录路径（如果创建了临时目录）
-    """
-    # 创建输出目录
     temp_dir = None
     if output_dir is None:
         temp_dir = tempfile.mkdtemp(prefix="image_downloads_")
@@ -85,11 +61,9 @@ def download_images_batch(
     local_paths = []
 
     for img_path in image_paths:
-        # 拼接完整 URL
         if img_path.startswith(('http://', 'https://')):
             full_url = img_path
         else:
-            # 相对路径拼接为完整 URL
             if base_url:
                 if base_url.endswith('/'):
                     full_url = base_url + img_path
@@ -98,15 +72,12 @@ def download_images_batch(
             else:
                 full_url = img_path
 
-        # 判断是远程 URL 还是本地文件
         if full_url.startswith(('http://', 'https://')):
-            # 远程 URL - 下载到本地
             filename = os.path.basename(img_path)
             local_path = os.path.join(output_dir, filename)
 
             success = download_image(full_url, local_path)
             if not success:
-                # 下载失败，清理临时目录
                 if temp_dir:
                     shutil.rmtree(temp_dir, ignore_errors=True)
                 raise RuntimeError(f"图片下载失败: {full_url}")
@@ -114,9 +85,7 @@ def download_images_batch(
             local_paths.append(local_path)
 
         else:
-            # 本地文件路径
             if not os.path.exists(full_url):
-                # 文件不存在，清理临时目录
                 if temp_dir:
                     shutil.rmtree(temp_dir, ignore_errors=True)
                 raise FileNotFoundError(f"本地图片不存在: {full_url}")
@@ -127,12 +96,59 @@ def download_images_batch(
 
 
 def cleanup_temp_dir(temp_dir: Optional[str]):
-    """
-    清理临时目录
-
-    Args:
-        temp_dir: 临时目录路径
-    """
     if temp_dir and os.path.exists(temp_dir):
         shutil.rmtree(temp_dir, ignore_errors=True)
-        print(f"[ImageDownloader] 临时目录已清理: {temp_dir}")
+        logger.debug(f"临时目录已清理: {temp_dir}")
+
+
+def image_to_base64(image_path: str, base_url: str = "") -> str:
+    """
+    将图片转为 base64 字符串（支持 URL、相对路径、绝对路径）
+
+    Args:
+        image_path: 图片路径或 URL
+        base_url: 基础 URL（用于拼接相对路径）
+
+    Returns:
+        base64 编码的图片字符串
+    """
+    # 构造完整路径
+    if image_path.startswith(('http://', 'https://')):
+        full_url = image_path
+    elif base_url and not os.path.isabs(image_path):
+        if base_url.endswith('/'):
+            full_url = base_url + image_path
+        else:
+            full_url = base_url + '/' + image_path
+    else:
+        full_url = image_path
+
+    # 从 URL 下载
+    if full_url.startswith(('http://', 'https://')):
+        response = requests.get(full_url, timeout=30)
+        response.raise_for_status()
+        return base64.b64encode(response.content).decode('utf-8')
+
+    # 从本地文件读取
+    if not os.path.exists(full_url):
+        raise FileNotFoundError(f"图片不存在: {full_url}")
+
+    with open(full_url, 'rb') as f:
+        return base64.b64encode(f.read()).decode('utf-8')
+
+
+def cv_image_to_base64(image_cv: np.ndarray, fmt: str = '.jpg') -> str:
+    """
+    将 OpenCV BGR 图像编码为 base64 字符串
+
+    Args:
+        image_cv: OpenCV BGR 格式的图像 (numpy array)
+        fmt: 编码格式，默认 '.jpg'
+
+    Returns:
+        base64 编码的图片字符串
+    """
+    success, buffer = cv2.imencode(fmt, image_cv)
+    if not success:
+        raise ValueError("图像编码失败")
+    return base64.b64encode(buffer).decode('utf-8')

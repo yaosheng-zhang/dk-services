@@ -5,6 +5,9 @@ import os
 import json
 import struct
 import numpy as np
+from utils.logger import get_logger
+
+logger = get_logger('PLY2SOG')
 
 
 class PLYToSOGConverter:
@@ -32,7 +35,7 @@ class PLYToSOGConverter:
             base_name = os.path.splitext(ply_file_path)[0]
             output_sog_path = f"{base_name}.sog"
 
-        print(f"[PLY2SOG] 开始转换: {ply_file_path} -> {output_sog_path}")
+        logger.debug(f"开始转换: {ply_file_path} -> {output_sog_path}")
 
         # 读取 PLY 文件
         ply_data = self._read_ply(ply_file_path)
@@ -43,7 +46,7 @@ class PLYToSOGConverter:
         # 保存 SOG 文件
         self._write_sog(sog_data, output_sog_path)
 
-        print(f"[PLY2SOG] 转换完成: {output_sog_path}")
+        logger.debug(f"转换完成: {output_sog_path}")
 
         return output_sog_path
 
@@ -101,11 +104,11 @@ class PLYToSOGConverter:
 
             except ImportError:
                 # 如果没有安装 plyfile，使用简单的解析器
-                print("[PLY2SOG] plyfile 库未安装，使用简化解析")
+                logger.warning("plyfile 库未安装，使用简化解析")
                 return self._read_ply_simple(ply_file_path)
 
         except Exception as e:
-            print(f"[PLY2SOG] 读取 PLY 文件失败: {e}")
+            logger.error(f"读取 PLY 文件失败: {e}")
             raise
 
     def _read_ply_simple(self, ply_file_path):
@@ -245,6 +248,6 @@ def convert_directory_ply_to_sog(input_dir, output_dir=None):
                 converter.convert(ply_path, sog_path)
                 sog_files.append(sog_path)
             except Exception as e:
-                print(f"[PLY2SOG] 转换失败 {filename}: {e}")
+                logger.error(f"转换失败 {filename}: {e}")
 
     return sog_files

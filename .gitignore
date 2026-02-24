@@ -1,0 +1,53 @@
+# ==================== Python ====================
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+dist/
+build/
+*.egg
+
+# ==================== 配置文件（含敏感信息）====================
+# 全局配置（MQTT 账号密码、设备ID）
+config.yaml
+config.api_mode.yaml
+
+# Handler 私有配置（API 地址、OSS 密钥）
+handlers/*/config.yaml
+
+# API Service 配置（模型路径、服务端口）
+services/*/config.yaml
+
+# ==================== 模型文件 ====================
+checkpoints/
+*.pt
+*.pth
+*.bin
+*.onnx
+*.safetensors
+
+# ==================== 运行产物 ====================
+logs/
+results_*/
+*.log
+
+# ==================== IDE / 编辑器 ====================
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# ==================== 系统文件 ====================
+.DS_Store
+Thumbs.db
+
+# ==================== 环境 ====================
+.env
+.env.*
+venv/
+.venv/
+
+# ==================== 打包产物 ====================
+*.spec

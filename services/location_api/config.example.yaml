@@ -1,0 +1,15 @@
+# Location API 服务配置
+server:
+  host: "0.0.0.0"
+  port: 8001
+
+model:
+  sam3_path: "/path/to/sam3/model"
+  device: "auto"  # auto / cuda / cpu
+
+image_base_path: "https://your-oss.com/"
+
+inference:
+  threshold: 0.3
+  mask_threshold: 0.3
+  depth_scale_factor: 1.0

@@ -1,0 +1,7 @@
+# Gaussian Splatting 服务元数据
+service_id: gs_service
+service_name: Gaussian Splatting 服务
+handler_class: GSHandler
+subscribe_suffix: /GS
+publish_suffix: /GS_Res
+enabled: true

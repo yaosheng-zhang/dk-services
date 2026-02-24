@@ -1,0 +1,7 @@
+# 地理标注服务元数据
+service_id: geo_service
+service_name: 地理标注服务
+handler_class: GeoLabelHandler
+subscribe_suffix: /GeoLabel
+publish_suffix: /GeoLabel_Res
+enabled: true
